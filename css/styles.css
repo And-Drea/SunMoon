@@ -1,0 +1,118 @@
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #333;
+      padding: 10px;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.5em;
+    }
+    header input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+    }
+    aside {
+      width: 200px;
+      background: #f4f4f4;
+      padding: 15px;
+      border-right: 1px solid #ccc;
+      position: relative;
+    }
+    .category {
+      margin: 5px 0;
+      padding: 5px;
+      border-radius: 4px;
+      color: white;
+    }
+    .birthday { background: #ff69b4; }
+    .work { background: #1e90ff; }
+    .school { background: #32cd32; }
+    .gym { background: #ffa500; }
+    .trip { background: #9370db; }
+    .free { background: #808080; }
+    .upcoming-popup {
+      margin-top: 15px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 0.9em;
+    }
+    .upcoming-popup h4 {
+      margin: 0 0 5px 0;
+      font-size: 1em;
+    }
+    .upcoming-popup ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .upcoming-popup li {
+      margin-bottom: 5px;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 15px;
+    }
+    .calendar-nav {
+      margin-bottom: 10px;
+    }
+    .calendar-nav button {
+      margin-right: 5px;
+    }
+    #calendar-view {
+      flex: 1;
+      border: 1px solid #ccc;
+      background: white;
+      padding: 10px;
+      display: grid;
+      gap: 5px;
+    }
+    .calendar-cell {
+      border: 1px solid #ddd;
+      padding: 5px;
+      min-height: 80px;
+    }
+    .calendar-header {
+      font-weight: bold;
+      text-align: center;
+      background: #f0f0f0;
+    }
+    footer {
+      background: #333;
+      padding: 10px;
+      display: flex;
+    }
+    footer input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+    }
+    footer button {
+      padding: 8px 15px;
+      margin-left: 5px;
+      border: none;
+      border-radius: 4px;
+      background: #1e90ff;
+      color: white;
+      cursor: pointer;
+    }

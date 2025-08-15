@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SunMoon AI Calendar Interface</title>
+   <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #333;
+      padding: 10px;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.5em;
+    }
+    header input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+    }
+    aside {
+      width: 200px;
+      background: #f4f4f4;
+      padding: 15px;
+      border-right: 1px solid #ccc;
+      position: relative;
+    }
+    .category {
+      margin: 5px 0;
+      padding: 5px;
+      border-radius: 4px;
+      color: white;
+    }
+    .birthday { background: #ff69b4; }
+    .work { background: #1e90ff; }
+    .school { background: #32cd32; }
+    .gym { background: #ffa500; }
+    .trip { background: #9370db; }
+    .free { background: #808080; }
+    .event-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      margin-top: 4px;
+      margin-right: 4px;
+      border-radius: 10px;
+      color: white;
+      font-size: 0.8em;
+    }
+    .upcoming-popup {
+      margin-top: 15px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 0.9em;
+    }
+    .upcoming-popup h4 {
+      margin: 0 0 5px 0;
+      font-size: 1em;
+    }
+    .upcoming-popup ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .upcoming-popup li {
+      margin-bottom: 5px;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 15px;
+    }
+    .calendar-nav {
+      margin-bottom: 10px;
+    }
+    .calendar-nav button {
+      margin-right: 5px;
+    }
+    #calendar-view {
+      flex: 1;
+      border: 1px solid #ccc;
+      background: white;
+      padding: 10px;
+      display: grid;
+      gap: 5px;
+    }
+    .calendar-cell {
+      border: 1px solid #ddd;
+      padding: 5px;
+      min-height: 80px;
+    }
+    .calendar-header {
+      font-weight: bold;
+      text-align: center;
+      background: #f0f0f0;
+    }
+    footer {
+      background: #333;
+      padding: 10px;
+      display: flex;
+    }
+    footer input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: none;
+    }
+    footer button {
+      padding: 8px 15px;
+      margin-left: 5px;
+      border: none;
+      border-radius: 4px;
+      background: #1e90ff;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SunMoon</h1>
+    <input type="text" id="topSearch" placeholder="Search...">
+  </header>
+  <div class="container">
+    <aside>
+      <h3>Categories</h3>
+      <div class="category birthday">Birthday</div>
+      <div class="category work">Work</div>
+      <div class="category school">School</div>
+      <div class="category gym">Gym</div>
+      <div class="category trip">Trip</div>
+      <div class="category free">Free Time</div>
+      <div class="upcoming-popup">
+        <h4>Upcoming</h4>
+        <ul id="upcoming-list">
+          <li>Aug 10 - Mom's Birthday</li>
+          <li>Aug 12 - Project Deadline</li>
+          <li>Aug 14 - Gym Session</li>
+          <li>Aug 15 - Weekend Trip</li>
+        </ul>
+      </div>
+    </aside>
+    <main>
+      <div class="calendar-nav">
+        <button onclick="renderDay()">Day</button>
+        <button onclick="renderWeek()">Week</button>
+        <button onclick="renderMonth()">Month</button>
+        <button onclick="renderYear()">Year</button>
+      </div>
+      <div id="calendar-view"></div>
+    </main>
+  </div>
+  <footer>
+    <input type="text" id="aiInput" placeholder="Ask AI... (e.g. 'Mom's Birthday on Aug 20 as birthday' or 'Gym Session Aug 14')">
+    <button onclick="talkToAI()">Send</button>
+  </footer>
+
+  <script>
+    // simple internal event store
+    const events = [];
+
+    // helpers
+    const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const fullMonthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const categoryMap = {
+      birthday: ['birthday','bday','cake','born'],
+      work: ['work','meeting','deadline','job','project'],
+      school: ['school','class','exam','lecture','assignment','project'],
+      gym: ['gym','workout','exercise','training','session'],
+      trip: ['trip','travel','flight','vacation','holiday'],
+      free: ['free','hangout','relax','chill','leisure']
+    };
+    const categoryClassFor = (cat) => {
+      if (!cat) return 'free';
+      return ['birthday','work','school','gym','trip','free'].includes(cat) ? cat : 'free';
+    };
+
+    function detectCategory(text) {
+      const lower = text.toLowerCase();
+      for (const cat in categoryMap) {
+        for (const kw of categoryMap[cat]) {
+          if (lower.includes(kw)) return cat;
+        }
+      }
+      return null;
+    }
+
+    function parseDateFromText(text) {
+      const lower = text.toLowerCase();
+
+      // keywords: today / tomorrow
+      const now = new Date();
+      if (/\btoday\b/.test(lower)) return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (/\btomorrow\b/.test(lower)) {
+        const t = new Date(now);
+        t.setDate(t.getDate() + 1);
+        return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+      }
+
+      // YYYY-MM-DD
+      let m = text.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+
+      // MM/DD/YYYY or M/D/YYYY
+      m = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return new Date(parseInt(m[3]), parseInt(m[1]) - 1, parseInt(m[2]));
+
+      // MonthName Day (e.g. Aug 15 or August 15)
+      m = text.match(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?/i);
+      if (m) {
+        // find month index
+        const monthWord = m[0].match(/[a-z]+/i)[0];
+        const monthIdx = monthNames.findIndex(mn => mn.toLowerCase() === monthWord.slice(0,3).toLowerCase());
+        const day = parseInt(m[1]);
+        const year = m[2] ? parseInt(m[2]) : now.getFullYear();
+        if (monthIdx >= 0) return new Date(year, monthIdx, day);
+      }
+
+      // Day only (e.g. "on the 20th" or "20")
+      m = text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/);
+      if (m) {
+        const day = parseInt(m[1]);
+        return new Date(now.getFullYear(), now.getMonth(), day);
+      }
+
+      // fallback: null
+      return null;
+    }
+
+    function formatShortDate(d) {
+      if (!d) return '';
+      return `${monthNames[d.getMonth()]} ${d.getDate()}`;
+    }
+
+    function addEvent(event) {
+      // event: { title, date: Date or null, category }
+      events.push(event);
+
+      // add to upcoming list (top)
+      const ul = document.getElementById('upcoming-list');
+      const li = document.createElement('li');
+      li.textContent = `${event.date ? formatShortDate(event.date) : 'No date'} - ${event.title}`;
+      ul.insertBefore(li, ul.firstChild);
+
+      // If month view is rendered and we can match a day cell, insert a pill
+      if (currentView === 'month' && event.date) {
+        const day = event.date.getDate();
+        // find cell with data-day matching this day
+        const cells = document.querySelectorAll('#calendar-view .calendar-cell[data-day]');
+        for (const c of cells) {
+          if (parseInt(c.getAttribute('data-day')) === day) {
+            const pill = document.createElement('div');
+            pill.className = 'event-pill ' + categoryClassFor(event.category);
+            pill.textContent = event.title;
+            // color from category class: re-use category background by inline style
+            // set background matching category classes
+            if (event.category === 'birthday') pill.style.background = '#ff69b4';
+            else if (event.category === 'work') pill.style.background = '#1e90ff';
+            else if (event.category === 'school') pill.style.background = '#32cd32';
+            else if (event.category === 'gym') pill.style.background = '#ffa500';
+            else if (event.category === 'trip') pill.style.background = '#9370db';
+            else pill.style.background = '#808080';
+            c.appendChild(pill);
+            break;
+          }
+        }
+      }
+    }
+
+    // Main function: parse user's text and create an event
+    function addEventFromInput(text) {
+      const date = parseDateFromText(text); // may be null
+      const detectedCategory = detectCategory(text);
+      // build title: remove simple date fragments and keywords like "on", month names, category keywords
+      let title = text;
+
+      // remove common date formats from title for cleaner display
+      title = title.replace(/\b(today|tomorrow)\b/i, '');
+      title = title.replace(/\d{4}-\d{1,2}-\d{1,2}/g, '');
+      title = title.replace(/\d{1,2}\/\d{1,2}\/\d{4}/g, '');
+      title = title.replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?/ig, '');
+      title = title.replace(/\bon\b|\bat\b|\bon the\b/ig, '');
+      // remove category keywords
+      for (const cat in categoryMap) {
+        for (const kw of categoryMap[cat]) {
+          const re = new RegExp('\\b' + kw + '\\b', 'ig');
+          title = title.replace(re, '');
+        }
+      }
+      title = title.replace(/\b\d{1,2}(?:st|nd|rd|th)?\b/g, ''); // remove leftover day numbers
+      title = title.replace(/\s{2,}/g, ' ').trim();
+      if (!title) title = (detectedCategory ? detectedCategory[0].toUpperCase() + detectedCategory.slice(1) : 'New Event');
+
+      addEvent({ title, date, category: detectedCategory });
+    }
+
+    // store current view
+    let currentView = 'month';
+
+    function renderDay() {
+      currentView = 'day';
+      const view = document.getElementById('calendar-view');
+      view.style.gridTemplateColumns = '1fr';
+      view.style.gridTemplateRows = 'auto';
+      view.innerHTML = '<div class="calendar-header">Today</div><div class="calendar-cell">Events for today...</div>';
+    }
+
+    function renderWeek() {
+      currentView = 'week';
+      const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const view = document.getElementById('calendar-view');
+      view.style.gridTemplateColumns = 'repeat(7, 1fr)';
+      view.innerHTML = '';
+      daysOfWeek.forEach(day => {
+        const header = document.createElement('div');
+        header.className = 'calendar-header';
+        header.textContent = day;
+        view.appendChild(header);
+      });
+      for (let i = 0; i < 7; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell';
+        cell.textContent = 'Events...';
+        view.appendChild(cell);
+      }
+    }
+
+    function renderMonth() {
+      currentView = 'month';
+      const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const view = document.getElementById('calendar-view');
+      view.style.gridTemplateColumns = 'repeat(7, 1fr)';
+      view.innerHTML = '';
+      daysOfWeek.forEach(day => {
+        const headerCell = document.createElement('div');
+        headerCell.className = 'calendar-header';
+        headerCell.textContent = day;
+        view.appendChild(headerCell);
+      });
+      for (let i = 1; i <= 35; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell';
+        if (i <= 31) {
+          cell.textContent = i;
+          cell.setAttribute('data-day', i); // <-- added data-day to help event insertion
+        } else {
+          cell.textContent = '';
+        }
+        view.appendChild(cell);
+      }
+
+      // re-render existing events into month cells (simple approach: match by day number)
+      for (const ev of events) {
+        if (ev.date) {
+          const day = ev.date.getDate();
+          const cells = document.querySelectorAll('#calendar-view .calendar-cell[data-day]');
+          for (const c of cells) {
+            if (parseInt(c.getAttribute('data-day')) === day) {
+              const pill = document.createElement('div');
+              pill.className = 'event-pill ' + categoryClassFor(ev.category);
+              pill.textContent = ev.title;
+              if (ev.category === 'birthday') pill.style.background = '#ff69b4';
+              else if (ev.category === 'work') pill.style.background = '#1e90ff';
+              else if (ev.category === 'school') pill.style.background = '#32cd32';
+              else if (ev.category === 'gym') pill.style.background = '#ffa500';
+              else if (ev.category === 'trip') pill.style.background = '#9370db';
+              else pill.style.background = '#808080';
+              c.appendChild(pill);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    function renderYear() {
+      currentView = 'year';
+      const view = document.getElementById('calendar-view');
+      view.style.gridTemplateColumns = 'repeat(3, 1fr)';
+      view.innerHTML = '';
+      for (let month = 1; month <= 12; month++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell';
+        cell.textContent = `Month ${month}`;
+        view.appendChild(cell);
+      }
+    }
+
+    function talkToAI() {
+      const inputEl = document.getElementById('aiInput');
+      const input = inputEl.value;
+      if (input.trim()) {
+        // Add event from the user's natural-language input
+        addEventFromInput(input);
+
+        // existing behavior (kept as per your original file)
+        alert(`AI Response to: ${input}`);
+
+        // clear input
+        inputEl.value = '';
+
+        // if in month view, re-render month to show new events properly
+        if (currentView === 'month') {
+          // We call renderMonth which also re-injects existing events
+          renderMonth();
+        }
+      }
+    }
+
+    // initial render
+    renderMonth();
+  </script>
+</body>
+
+<script src="js/api.js"></script>
+
+</html>
